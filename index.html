@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Riverton Parking — Admin Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --black:#0A0A0A;
+  --dark:#141414;
+  --dark2:#1C1C1C;
+  --dark3:#242424;
+  --border:#2E2E2E;
+  --border2:#3A3A3A;
+  --white:#FFFFFF;
+  --off-white:#F0F0F0;
+  --grey1:#B0B0B0;
+  --grey2:#707070;
+  --grey3:#404040;
+  --accent:#FFFFFF;
+  --accent-dim:rgba(255,255,255,0.08);
+  --red:#FF4444;
+  --red-dim:rgba(255,68,68,0.12);
+  --amber:#FFA500;
+  --amber-dim:rgba(255,165,0,0.12);
+  --green:#44FF88;
+  --green-dim:rgba(68,255,136,0.10);
+}
+body{font-family:'DM Sans',sans-serif;background:var(--black);color:var(--white);min-height:100vh;overflow-x:hidden;}
+
+/* LAYOUT */
+.app{display:flex;min-height:100vh;}
+
+/* SIDEBAR */
+.sidebar{
+  width:230px;background:var(--dark);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:50;
+}
+.logo-area{padding:24px 20px 18px;border-bottom:1px solid var(--border);}
+.logo-name{font-family:'Syne',sans-serif;font-weight:800;font-size:16px;color:var(--white);}
+.logo-tag{font-size:10px;color:var(--grey2);letter-spacing:2px;text-transform:uppercase;margin-top:3px;}
+.nav-wrap{flex:1;padding:14px 12px;overflow-y:auto;}
+.nav-section-label{font-size:10px;color:var(--grey3);letter-spacing:2px;text-transform:uppercase;padding:12px 8px 6px;}
+.nav-btn{
+  width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;
+  border-radius:8px;border:none;background:transparent;
+  color:var(--grey2);font-size:13px;cursor:pointer;text-align:left;
+  font-family:'DM Sans',sans-serif;transition:all 0.18s;margin-bottom:2px;
+}
+.nav-btn:hover{background:var(--accent-dim);color:var(--white);}
+.nav-btn.on{background:var(--white);color:var(--black);font-weight:600;}
+.nav-icon{font-size:15px;width:20px;flex-shrink:0;}
+.sidebar-foot{padding:16px;border-top:1px solid var(--border);}
+.user-row{display:flex;align-items:center;gap:10px;}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--white);color:var(--black);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0;}
+.user-name{font-size:12px;font-weight:600;}
+.user-role{font-size:10px;color:var(--grey2);}
+.live-pill{display:flex;align-items:center;gap:5px;background:var(--green-dim);border:1px solid rgba(68,255,136,0.3);color:var(--green);padding:4px 10px;border-radius:20px;font-size:10px;font-weight:600;margin-top:12px;}
+.pulse{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite;}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(68,255,136,0.5);}70%{box-shadow:0 0 0 6px transparent;}100%{box-shadow:0 0 0 0 transparent;}}
+
+/* MAIN */
+.main{margin-left:230px;flex:1;display:flex;flex-direction:column;}
+.topbar{
+  background:var(--dark);border-bottom:1px solid var(--border);
+  padding:16px 28px;display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:40;
+}
+.topbar-title{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;}
+.topbar-sub{font-size:12px;color:var(--grey2);margin-top:2px;}
+.topbar-right{display:flex;align-items:center;gap:10px;}
+.time-btn{
+  padding:6px 14px;border-radius:6px;border:1px solid var(--border);
+  background:transparent;color:var(--grey2);font-size:11px;cursor:pointer;
+  font-family:'DM Sans',sans-serif;transition:all 0.18s;
+}
+.time-btn:hover{border-color:var(--white);color:var(--white);}
+.time-btn.on{background:var(--white);color:var(--black);border-color:var(--white);font-weight:600;}
+
+/* SECTIONS */
+.section{display:none;padding:24px 28px;animation:fadeUp 0.25s ease;}
+.section.on{display:block;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+
+/* ALERT BANNER */
+.alert-banner{
+  background:var(--red-dim);border:1px solid rgba(255,68,68,0.3);border-radius:10px;
+  padding:14px 18px;display:flex;align-items:center;gap:12px;
+  font-size:13px;color:var(--off-white);margin-bottom:20px;
+}
+.alert-icon{font-size:18px;flex-shrink:0;}
+
+/* KPI GRID */
+.kpi-grid{display:grid;gap:14px;margin-bottom:20px;}
+.g4{grid-template-columns:repeat(4,1fr);}
+.g3{grid-template-columns:repeat(3,1fr);}
+.g2{grid-template-columns:repeat(2,1fr);}
+.kpi-card{
+  background:var(--dark2);border:1px solid var(--border);border-radius:12px;
+  padding:20px;position:relative;overflow:hidden;transition:border-color 0.2s,transform 0.2s;cursor:default;
+}
+.kpi-card:hover{border-color:var(--border2);transform:translateY(-2px);}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--grey3);}
+.kpi-card.accent-white::before{background:var(--white);}
+.kpi-card.accent-red::before{background:var(--red);}
+.kpi-card.accent-amber::before{background:var(--amber);}
+.kpi-card.accent-green::before{background:var(--green);}
+.kpi-label{font-size:10px;color:var(--grey2);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;}
+.kpi-val{font-family:'Syne',sans-serif;font-weight:800;font-size:34px;line-height:1;margin-bottom:6px;color:var(--white);}
+.kpi-card.accent-red .kpi-val{color:var(--red);}
+.kpi-card.accent-amber .kpi-val{color:var(--amber);}
+.kpi-card.accent-green .kpi-val{color:var(--green);}
+.kpi-note{font-size:11px;color:var(--grey2);}
+.kpi-tag{display:inline-block;font-size:10px;padding:2px 8px;border-radius:10px;margin-top:8px;font-weight:600;}
+.tag-red{background:var(--red-dim);color:var(--red);border:1px solid rgba(255,68,68,0.2);}
+.tag-amber{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(255,165,0,0.2);}
+.tag-green{background:var(--green-dim);color:var(--green);border:1px solid rgba(68,255,136,0.2);}
+.tag-white{background:rgba(255,255,255,0.08);color:var(--off-white);border:1px solid var(--border2);}
+
+/* CHART CARDS */
+.row{display:grid;gap:14px;margin-bottom:14px;}
+.col2{grid-template-columns:1fr 1fr;}
+.col21{grid-template-columns:1.5fr 1fr;}
+.col12{grid-template-columns:1fr 1.5fr;}
+.col3{grid-template-columns:1fr 1fr 1fr;}
+.card{background:var(--dark2);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:14px;}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px;}
+.card-title{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:var(--white);}
+.card-sub{font-size:11px;color:var(--grey2);margin-top:3px;}
+.card-badge{font-size:10px;color:var(--grey2);background:var(--dark3);border:1px solid var(--border);padding:3px 10px;border-radius:10px;}
+
+/* BAR CHART CSS */
+.bar-list{display:flex;flex-direction:column;gap:12px;}
+.bar-item{display:flex;align-items:center;gap:10px;}
+.bar-lbl{font-size:11px;color:var(--grey1);flex-shrink:0;text-align:right;}
+.bar-lbl-w{width:30px;}
+.bar-lbl-w2{width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;}
+.bar-track{flex:1;background:var(--dark3);border-radius:3px;height:8px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:3px;width:0%;transition:width 1s cubic-bezier(.4,0,.2,1);}
+.bar-num{font-size:11px;color:var(--white);font-weight:600;width:40px;text-align:right;}
+.bar-num-w{width:60px;}
+
+/* PROGRESS */
+.prog-row{margin-bottom:14px;}
+.prog-top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;}
+.prog-label{color:var(--off-white);}
+.prog-val{font-weight:600;color:var(--white);}
+.prog-track{background:var(--dark3);border-radius:3px;height:7px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:3px;width:0%;transition:width 1s ease;}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;font-size:12px;}
+.tbl th{text-align:left;padding:8px 12px;color:var(--grey2);font-size:10px;text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border);}
+.tbl td{padding:11px 12px;border-bottom:1px solid var(--border);color:var(--off-white);}
+.tbl tr:last-child td{border:none;}
+.tbl tbody tr{transition:background 0.15s;}
+.tbl tbody tr:hover td{background:var(--accent-dim);}
+
+/* PILLS */
+.pill{display:inline-block;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:600;}
+.p-active{background:var(--green-dim);color:var(--green);border:1px solid rgba(68,255,136,0.2);}
+.p-expired{background:var(--red-dim);color:var(--red);border:1px solid rgba(255,68,68,0.2);}
+.p-suspended{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(255,165,0,0.2);}
+.p-issued{background:rgba(255,255,255,0.06);color:var(--off-white);border:1px solid var(--border2);}
+.p-appealed{background:rgba(180,100,255,0.12);color:#C084FC;border:1px solid rgba(180,100,255,0.2);}
+.p-paid{background:var(--green-dim);color:var(--green);border:1px solid rgba(68,255,136,0.2);}
+.p-pending{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(255,165,0,0.2);}
+.p-waived{background:rgba(255,255,255,0.06);color:var(--grey1);border:1px solid var(--border);}
+
+/* HEATMAP */
+.heat-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px;}
+.heat-cell{
+  background:var(--dark3);border:1px solid var(--border);border-radius:10px;
+  padding:16px 12px;text-align:center;cursor:pointer;transition:all 0.2s;
+}
+.heat-cell:hover{border-color:var(--white);background:rgba(255,255,255,0.04);}
+.heat-cell.selected{border-color:var(--white);background:rgba(255,255,255,0.06);}
+.heat-cell.hot{border-color:var(--red);background:var(--red-dim);}
+.heat-zone{font-family:'Syne',sans-serif;font-weight:800;font-size:20px;margin-bottom:4px;}
+.heat-count{font-size:11px;color:var(--grey1);font-weight:600;}
+.heat-sub{font-size:10px;color:var(--grey2);margin-top:3px;}
+
+/* ZONE DETAIL */
+.zone-stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.zone-stat{background:var(--dark3);border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;}
+.zone-stat-val{font-family:'Syne',sans-serif;font-weight:800;font-size:22px;color:var(--white);}
+.zone-stat-lbl{font-size:10px;color:var(--grey2);margin-top:3px;}
+
+/* COMPARE TABLE */
+.cmp-row{display:grid;grid-template-columns:150px 1fr 1fr 120px;gap:0;border-bottom:1px solid var(--border);padding:12px 0;align-items:center;}
+.cmp-row.head{font-size:10px;color:var(--grey2);text-transform:uppercase;letter-spacing:0.5px;}
+.cmp-row:last-child{border:none;}
+.cmp-key{font-size:12px;font-weight:600;color:var(--white);}
+.cmp-bad{font-size:12px;color:var(--red);}
+.cmp-good{font-size:12px;color:var(--green);}
+
+/* TIMELINE */
+.tl{display:flex;flex-direction:column;}
+.tl-item{display:flex;gap:14px;padding-bottom:18px;position:relative;}
+.tl-item:not(:last-child)::before{content:'';position:absolute;left:13px;top:28px;width:2px;bottom:0;background:var(--border);}
+.tl-dot{width:28px;height:28px;border-radius:50%;background:var(--dark3);border:2px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;position:relative;z-index:1;}
+.tl-title{font-size:12px;font-weight:600;color:var(--white);}
+.tl-time{font-size:11px;color:var(--grey2);margin-top:2px;}
+
+/* TABS */
+.tab-bar{display:flex;gap:4px;background:var(--dark3);border-radius:8px;padding:4px;margin-bottom:16px;}
+.tab{flex:1;padding:8px;border-radius:6px;border:none;background:transparent;color:var(--grey2);font-size:11px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all 0.18s;}
+.tab.on{background:var(--white);color:var(--black);font-weight:700;}
+
+/* SCORE BOX */
+.score-box{display:flex;align-items:center;gap:16px;background:var(--dark3);border:1px solid var(--border);border-radius:10px;padding:16px;}
+.score-num{font-family:'Syne',sans-serif;font-weight:800;font-size:40px;color:var(--red);}
+.score-info{flex:1;}
+.score-title{font-size:13px;font-weight:600;color:var(--white);}
+.score-note{font-size:11px;color:var(--grey2);margin-top:4px;}
+
+/* DIVIDER */
+.divider{height:1px;background:var(--border);margin:16px 0;}
+
+/* INFO ROW */
+.info-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:12px;}
+.info-row:last-child{border:none;}
+.info-key{color:var(--grey1);}
+.info-val{color:var(--white);font-weight:600;}
+
+@media(max-width:900px){
+  .sidebar{display:none;}
+  .main{margin-left:0;}
+  .g4,.g3{grid-template-columns:repeat(2,1fr);}
+  .col2,.col21,.col12,.col3{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ════ SIDEBAR ════ -->
+<aside class="sidebar">
+  <div class="logo-area">
+    <div class="logo-name">Riverton PMS</div>
+    <div class="logo-tag">Admin Dashboard</div>
+    <div class="live-pill"><div class="pulse"></div> AWS Lambda · Live</div>
+  </div>
+  <nav class="nav-wrap">
+    <div class="nav-section-label">Analytics</div>
+    <button class="nav-btn on" onclick="go('s-overview',this)"><span class="nav-icon">◼</span> Overview</button>
+    <button class="nav-btn" onclick="go('s-citations',this)"><span class="nav-icon">◻</span> Citations</button>
+    <button class="nav-btn" onclick="go('s-permits',this)"><span class="nav-icon">◻</span> Permits</button>
+    <button class="nav-btn" onclick="go('s-zones',this)"><span class="nav-icon">◻</span> Zone Analysis</button>
+    <div class="nav-section-label">Operations</div>
+    <button class="nav-btn" onclick="go('s-finance',this)"><span class="nav-icon">◻</span> Finance</button>
+    <button class="nav-btn" onclick="go('s-officers',this)"><span class="nav-icon">◻</span> Officers</button>
+    <button class="nav-btn" onclick="go('s-system',this)"><span class="nav-icon">◻</span> System Health</button>
+  </nav>
+  <div class="sidebar-foot">
+    <div class="user-row">
+      <div class="avatar">AC</div>
+      <div><div class="user-name">Admin Console</div><div class="user-role">City of Riverton</div></div>
+    </div>
+  </div>
+</aside>
+
+<!-- ════ MAIN ════ -->
+<main class="main">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div>
+      <div class="topbar-title" id="topbar-title">City Operations Overview</div>
+      <div class="topbar-sub">1,000 records · AWS RDS · Last synced: just now</div>
+    </div>
+    <div class="topbar-right">
+      <button class="time-btn on" onclick="setTime(this,'All Time')">All Time</button>
+      <button class="time-btn" onclick="setTime(this,'2025')">2025</button>
+      <button class="time-btn" onclick="setTime(this,'2026')">2026</button>
+    </div>
+  </div>
+
+  <!-- ══ OVERVIEW ══ -->
+  <div id="s-overview" class="section on">
+
+    <div class="alert-banner">
+      <span class="alert-icon">⚠</span>
+      <span><strong>300 incorrect citations</strong> detected in dataset — root cause: 20.7-day average data lag from legacy batch uploads. AWS Lambda real-time sync eliminates this entirely.</span>
+    </div>
+
+    <div class="kpi-grid g4">
+      <div class="kpi-card accent-white">
+        <div class="kpi-label">Total Records</div>
+        <div class="kpi-val">1,000</div>
+        <div class="kpi-note">Complete dataset loaded</div>
+        <div class="kpi-tag tag-white">All permits · All citations</div>
+      </div>
+      <div class="kpi-card accent-green">
+        <div class="kpi-label">Active Permits</div>
+        <div class="kpi-val">351</div>
+        <div class="kpi-note">35.1% of total</div>
+        <div class="kpi-tag tag-green">Real-time synced</div>
+      </div>
+      <div class="kpi-card accent-red">
+        <div class="kpi-label">Incorrect Citations</div>
+        <div class="kpi-val">300</div>
+        <div class="kpi-note">30% error rate — outdated data</div>
+        <div class="kpi-tag tag-red">Critical issue</div>
+      </div>
+      <div class="kpi-card accent-amber">
+        <div class="kpi-label">Avg Update Delay</div>
+        <div class="kpi-val">20.7<span style="font-size:18px">d</span></div>
+        <div class="kpi-note">Legacy batch system</div>
+        <div class="kpi-tag tag-amber">Target: &lt;1 min</div>
+      </div>
+    </div>
+
+    <div class="kpi-grid g4">
+      <div class="kpi-card accent-red">
+        <div class="kpi-label">Resident Complaints</div>
+        <div class="kpi-val">305</div>
+        <div class="kpi-note">Appealed citations</div>
+        <div class="kpi-tag tag-red">30.5% appeal rate</div>
+      </div>
+      <div class="kpi-card accent-amber">
+        <div class="kpi-label">Manual Entry Records</div>
+        <div class="kpi-val">517</div>
+        <div class="kpi-note">51.7% of all records</div>
+        <div class="kpi-tag tag-amber">High error risk</div>
+      </div>
+      <div class="kpi-card accent-white">
+        <div class="kpi-label">Avg Fine Amount</div>
+        <div class="kpi-val">$109</div>
+        <div class="kpi-note">Range: $25 to $200</div>
+        <div class="kpi-tag tag-white">$108,705 total issued</div>
+      </div>
+      <div class="kpi-card accent-red">
+        <div class="kpi-label">Fines Waived / Lost</div>
+        <div class="kpi-val">$40K</div>
+        <div class="kpi-note">369 waived records</div>
+        <div class="kpi-tag tag-red">Revenue loss</div>
+      </div>
+    </div>
+
+    <div class="row col21">
+      <div class="card">
+        <div class="card-head">
+          <div><div class="card-title">Monthly Citation Trend</div><div class="card-sub">Last 12 months from dataset · Oct 2025 peak at 30</div></div>
+          <div class="card-badge">From dataset</div>
+        </div>
+        <canvas id="ch-monthly" height="160"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div><div class="card-title">Manual vs Automated</div><div class="card-sub">51.7% still manual — causes 300 wrong tickets</div></div>
+        </div>
+        <canvas id="ch-manual-donut" height="160"></canvas>
+        <div style="margin-top:12px;">
+          <div class="info-row"><span class="info-key">Manual Entry (error-prone)</span><span style="color:var(--red);font-weight:600;">517 (51.7%)</span></div>
+          <div class="info-row"><span class="info-key">Automated (accurate)</span><span style="color:var(--green);font-weight:600;">483 (48.3%)</span></div>
+          <div style="font-size:11px;color:var(--grey2);background:var(--dark3);border-radius:6px;padding:10px;margin-top:10px;">Target: 100% automated via AWS Lambda triggers on permit issuance</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row col2">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Permit Status Breakdown</div></div>
+        <canvas id="ch-permit-status" height="200"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Citation Status Breakdown</div></div>
+        <canvas id="ch-citation-status" height="200"></canvas>
+      </div>
+    </div>
+
+    <div class="row col2">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Permit Type Distribution</div></div>
+        <canvas id="ch-permit-type" height="180"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Payment Status Distribution</div></div>
+        <canvas id="ch-payment-status" height="180"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ CITATIONS ══ -->
+  <div id="s-citations" class="section">
+
+    <div class="kpi-grid g3">
+      <div class="kpi-card accent-red">
+        <div class="kpi-label">Incorrect Citations</div>
+        <div class="kpi-val">300</div>
+        <div class="kpi-note">30% of all 1,000 records</div>
+        <div class="kpi-tag tag-red">Caused by 20.7d lag</div>
+      </div>
+      <div class="kpi-card accent-amber">
+        <div class="kpi-label">Appealed / Disputed</div>
+        <div class="kpi-val">305</div>
+        <div class="kpi-note">30.5% dispute rate</div>
+        <div class="kpi-tag tag-amber">Resident complaints</div>
+      </div>
+      <div class="kpi-card accent-green">
+        <div class="kpi-label">Citations Paid</div>
+        <div class="kpi-val">350</div>
+        <div class="kpi-note">$33,672 collected</div>
+        <div class="kpi-tag tag-green">35% collection rate</div>
+      </div>
+    </div>
+
+    <div class="row col2">
+      <div class="card">
+        <div class="card-head">
+          <div><div class="card-title">Incorrect Citations by Zone</div><div class="card-sub">Z5 hotspot: 71 wrong tickets</div></div>
+        </div>
+        <div class="bar-list">
+          <div class="bar-item"><div class="bar-lbl bar-lbl-w">Z5</div><div class="bar-track"><div class="bar-fill" style="background:var(--red);" data-p="100"></div></div><div class="bar-num">71</div></div>
+          <div class="bar-item"><div class="bar-lbl bar-lbl-w">Z1</div><div class="bar-track"><div class="bar-fill" style="background:var(--red);" data-p="90"></div></div><div class="bar-num">64</div></div>
+          <div class="bar-item"><div class="bar-lbl bar-lbl-w">Z3</div><div class="bar-track"><div class="bar-fill" style="background:var(--amber);" data-p="86"></div></div><div class="bar-num">61</div></div>
+          <div class="bar-item"><div class="bar-lbl bar-lbl-w">Z4</div><div class="bar-track"><div class="bar-fill" style="background:var(--amber);" data-p="82"></div></div><div class="bar-num">58</div></div>
+          <div class="bar-item"><div class="bar-lbl bar-lbl-w">Z2</div><div class="bar-track"><div class="bar-fill" style="background:var(--grey2);" data-p="65"></div></div><div class="bar-num">46</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div><div class="card-title">Incorrect Citations by Permit Type</div><div class="card-sub">Visitor: 31.7% error rate — worst type</div></div>
+        </div>
+        <canvas id="ch-incorrect-type" height="200"></canvas>
+      </div>
+    </div>
+
+    <div class="row col2">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Fine Amount Distribution</div><div class="card-sub">Avg $108.70 · Range $25–$200</div></div>
+        <canvas id="ch-fine-dist" height="200"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Incorrect Citation Rate by Permit Type</div></div>
+        <div style="padding-top:8px;">
+          <div class="prog-row">
+            <div class="prog-top"><span class="prog-label">Visitor Permits</span><span class="prog-val" style="color:var(--red);">31.7%</span></div>
+            <div class="prog-track"><div class="prog-fill" style="background:var(--red);" data-p="31.7"></div></div>
+          </div>
+          <div class="prog-row">
+            <div class="prog-top"><span class="prog-label">Residential Permits</span><span class="prog-val" style="color:var(--amber);">29.8%</span></div>
+            <div class="prog-track"><div class="prog-fill" style="background:var(--amber);" data-p="29.8"></div></div>
+          </div>
+          <div class="prog-row">
+            <div class="prog-top"><span class="prog-label">Commercial Permits</span><span class="prog-val" style="color:var(--white);">28.4%</span></div>
+            <div class="prog-track"><div class="prog-fill" style="background:var(--white);" data-p="28.4"></div></div>
+          </div>
+          <div style="background:var(--dark3);border-radius:8px;padding:12px;font-size:11px;color:var(--grey2);margin-top:12px;">
+            Root cause: enforcement officers rely on data that is 20.7 days old on average. AWS Lambda sync reduces this to under 1 minute, eliminating incorrect citations entirely.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Sample Incorrect Citations — from Dataset</div>
+        <div class="card-badge">300 total incorrect in system</div>
+      </div>
+      <table class="tbl">
+        <thead><tr><th>Citation ID</th><th>Permit ID</th><th>Zone</th><th>Permit Type</th><th>Citation Status</th><th>Fine</th><th>Payment</th><th>Source System</th></tr></thead>
+        <tbody>
+          <tr><td>C4002</td><td>P3002</td><td>Z3</td><td>Visitor</td><td><span class="pill p-paid">Paid</span></td><td>$72</td><td><span class="pill p-waived">Waived</span></td><td>Permit System</td></tr>
+          <tr><td>C4010</td><td>P3010</td><td>Z1</td><td>Residential</td><td><span class="pill p-appealed">Appealed</span></td><td>$145</td><td><span class="pill p-pending">Pending</span></td><td>Enforcement System</td></tr>
+          <tr><td>C4017</td><td>P3017</td><td>Z5</td><td>Commercial</td><td><span class="pill p-issued">Issued</span></td><td>$98</td><td><span class="pill p-pending">Pending</span></td><td>Finance System</td></tr>
+          <tr><td>C4023</td><td>P3023</td><td>Z4</td><td>Visitor</td><td><span class="pill p-appealed">Appealed</span></td><td>$175</td><td><span class="pill p-waived">Waived</span></td><td>Permit System</td></tr>
+          <tr><td>C4031</td><td>P3031</td><td>Z2</td><td>Residential</td><td><span class="pill p-paid">Paid</span></td><td>$55</td><td><span class="pill p-paid">Paid</span></td><td>Finance System</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══ PERMITS ══ -->
+  <div id="s-permits" class="section">
+
+    <div class="kpi-grid g4">
+      <div class="kpi-card accent-green"><div class="kpi-label">Active</div><div class="kpi-val">351</div><div class="kpi-note">35.1% of total</div><div class="kpi-tag tag-green">In good standing</div></div>
+      <div class="kpi-card accent-red"><div class="kpi-label">Expired</div><div class="kpi-val">321</div><div class="kpi-note">32.1% of total</div><div class="kpi-tag tag-red">Needs renewal</div></div>
+      <div class="kpi-card accent-amber"><div class="kpi-label">Suspended</div><div class="kpi-val">328</div><div class="kpi-note">32.8% of total</div><div class="kpi-tag tag-amber">Under review</div></div>
+      <div class="kpi-card accent-white"><div class="kpi-label">Total Permits</div><div class="kpi-val">1,000</div><div class="kpi-note">All records</div><div class="kpi-tag tag-white">Full dataset</div></div>
+    </div>
+
+    <div class="row col2">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Permit Status by Type — Stacked</div></div>
+        <canvas id="ch-type-status" height="220"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div><div class="card-title">Avg Update Delay by Permit Type</div><div class="card-sub">All types suffer 20+ day lag — no exceptions</div></div>
+        </div>
+        <div class="bar-list" style="padding-top:12px;">
+          <div class="bar-item">
+            <div class="bar-lbl bar-lbl-w2">Visitor</div>
+            <div class="bar-track"><div class="bar-fill" style="background:var(--red);" data-p="100"></div></div>
+            <div class="bar-num bar-num-w">21.2 days</div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-lbl bar-lbl-w2">Commercial</div>
+            <div class="bar-track"><div class="bar-fill" style="background:var(--amber);" data-p="97.6"></div></div>
+            <div class="bar-num bar-num-w">20.7 days</div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-lbl bar-lbl-w2">Residential</div>
+            <div class="bar-track"><div class="bar-fill" style="background:var(--white);" data-p="95.3"></div></div>
+            <div class="bar-num bar-num-w">20.2 days</div>
+          </div>
+        </div>
+        <div style="background:var(--green-dim);border:1px solid rgba(68,255,136,0.2);border-radius:8px;padding:12px;margin-top:16px;font-size:11px;color:var(--green);">
+          Proposed fix: AWS Lambda triggers instant sync on permit issuance — all types reduced to under 1 minute
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Permit Records Sample</div>
+        <div class="card-badge">1,000 total in AWS RDS</div>
+      </div>
+      <table class="tbl">
+        <thead><tr><th>Permit ID</th><th>Resident ID</th><th>Type</th><th>Status</th><th>Zone</th><th>Issue Date</th><th>Expiry Date</th><th>Source System</th></tr></thead>
+        <tbody>
+          <tr><td>P3000</td><td>R1000</td><td>Visitor</td><td><span class="pill p-suspended">Suspended</span></td><td>Z4</td><td>2024-11-10</td><td>2025-07-11</td><td>Enforcement System</td></tr>
+          <tr><td>P3001</td><td>R1001</td><td>Residential</td><td><span class="pill p-suspended">Suspended</span></td><td>Z4</td><td>2024-06-04</td><td>2025-05-31</td><td>Finance System</td></tr>
+          <tr><td>P3002</td><td>R1002</td><td>Visitor</td><td><span class="pill p-suspended">Suspended</span></td><td>Z3</td><td>2023-05-07</td><td>2023-09-13</td><td>Permit System</td></tr>
+          <tr><td>P3003</td><td>R1003</td><td>Commercial</td><td><span class="pill p-active">Active</span></td><td>Z2</td><td>2024-03-22</td><td>2026-01-15</td><td>Finance System</td></tr>
+          <tr><td>P3004</td><td>R1004</td><td>Residential</td><td><span class="pill p-expired">Expired</span></td><td>Z5</td><td>2022-09-01</td><td>2023-08-31</td><td>Permit System</td></tr>
+          <tr><td>P3005</td><td>R1005</td><td>Visitor</td><td><span class="pill p-active">Active</span></td><td>Z1</td><td>2025-01-15</td><td>2025-12-31</td><td>Enforcement System</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══ ZONES ══ -->
+  <div id="s-zones" class="section">
+
+    <div style="margin-bottom:8px;font-size:12px;color:var(--grey2);">Click a zone to see its detailed breakdown</div>
+
+    <div class="heat-grid">
+      <div class="heat-cell" onclick="selectZone('Z1',this)">
+        <div class="heat-zone">Z1</div>
+        <div class="heat-count">195 records</div>
+        <div class="heat-sub">64 wrong citations</div>
+      </div>
+      <div class="heat-cell" onclick="selectZone('Z2',this)">
+        <div class="heat-zone">Z2</div>
+        <div class="heat-count">191 records</div>
+        <div class="heat-sub">46 wrong citations</div>
+      </div>
+      <div class="heat-cell" onclick="selectZone('Z3',this)">
+        <div class="heat-zone">Z3</div>
+        <div class="heat-count">200 records</div>
+        <div class="heat-sub">61 wrong citations</div>
+      </div>
+      <div class="heat-cell" onclick="selectZone('Z4',this)">
+        <div class="heat-zone">Z4</div>
+        <div class="heat-count">194 records</div>
+        <div class="heat-sub">58 wrong citations</div>
+      </div>
+      <div class="heat-cell hot" onclick="selectZone('Z5',this)">
+        <div class="heat-zone" style="color:var(--red);">Z5 !</div>
+        <div class="heat-count" style="color:var(--red);">220 records</div>
+        <div class="heat-sub">71 wrong citations — HOTSPOT</div>
+      </div>
+    </div>
+
+    <div id="zone-detail" class="card" style="display:none;">
+      <div class="card-head">
+        <div class="card-title" id="zone-title">Zone Detail</div>
+        <div class="card-badge">Selected zone</div>
+      </div>
+      <div id="zone-stats" class="zone-stat-grid"></div>
+    </div>
+
+    <div class="row col2">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Complaints by Zone</div><div class="card-sub">Z5 leads: 70 appeals filed</div></div>
+        <div class="bar-list">
+          <div class="bar-item"><div class="bar-lbl bar-lbl-w">Z5</div><div class="bar-track"><div class="bar-fill" style="background:var(--red);" data-p="100"></div></div><div class="bar-num">70</div></div>
+          <div class="bar-item"><div class="bar-lbl bar-lbl-w">Z4</div><div class="bar-track"><div class="bar-fill" style="background:var(--red);" data-p="93"></div></div><div class="bar-num">65</div></div>
+          <div class="bar-item"><div class="bar-lbl bar-lbl-w">Z1</div><div class="bar-track"><div class="bar-fill" style="background:var(--amber);" data-p="90"></div></div><div class="bar-num">63</div></div>
+          <div class="bar-item"><div class="bar-lbl bar-lbl-w">Z2</div><div class="bar-track"><div class="bar-fill" style="background:var(--amber);" data-p="87"></div></div><div class="bar-num">61</div></div>
+          <div class="bar-item"><div class="bar-lbl bar-lbl-w">Z3</div><div class="bar-track"><div class="bar-fill" style="background:var(--grey2);" data-p="66"></div></div><div class="bar-num">46</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Manual Entries by Zone</div><div class="card-sub">Z5 highest: 115 manual records</div></div>
+        <div class="bar-list">
+          <div class="bar-item"><div class="bar-lbl bar-lbl-w">Z5</div><div class="bar-track"><div class="bar-fill" style="background:var(--white);" data-p="100"></div></div><div class="bar-num">115</div></div>
+          <div class="bar-item"><div class="bar-lbl bar-lbl-w">Z4</div><div class="bar-track"><div class="bar-fill" style="background:var(--white);" data-p="95"></div></div><div class="bar-num">109</div></div>
+          <div class="bar-item"><div class="bar-lbl bar-lbl-w">Z1</div><div class="bar-track"><div class="bar-fill" style="background:var(--grey1);" data-p="88"></div></div><div class="bar-num">101</div></div>
+          <div class="bar-item"><div class="bar-lbl bar-lbl-w">Z2</div><div class="bar-track"><div class="bar-fill" style="background:var(--grey1);" data-p="84"></div></div><div class="bar-num">97</div></div>
+          <div class="bar-item"><div class="bar-lbl bar-lbl-w">Z3</div><div class="bar-track"><div class="bar-fill" style="background:var(--grey2);" data-p="83"></div></div><div class="bar-num">95</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">Payment Status by Zone — Grouped</div><div class="card-sub">Paid vs Pending vs Waived across all zones</div></div>
+      <canvas id="ch-zone-payment" height="200"></canvas>
+    </div>
+  </div>
+
+  <!-- ══ FINANCE ══ -->
+  <div id="s-finance" class="section">
+
+    <div class="kpi-grid g3">
+      <div class="kpi-card accent-green"><div class="kpi-label">Fines Collected</div><div class="kpi-val">$33.7K</div><div class="kpi-note">319 paid · 31% rate</div><div class="kpi-tag tag-green">Revenue secured</div></div>
+      <div class="kpi-card accent-amber"><div class="kpi-label">Fines Pending</div><div class="kpi-val">$34.6K</div><div class="kpi-note">312 pending records</div><div class="kpi-tag tag-amber">Outstanding balance</div></div>
+      <div class="kpi-card accent-red"><div class="kpi-label">Fines Waived / Lost</div><div class="kpi-val">$40.4K</div><div class="kpi-note">369 waived — revenue loss</div><div class="kpi-tag tag-red">Incorrect citation impact</div></div>
+    </div>
+
+    <div class="row col2">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Revenue Breakdown</div><div class="card-sub">Total issued: $108,705 · 37% waived or lost</div></div>
+        <canvas id="ch-revenue" height="220"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Avg Fine by Permit Type</div></div>
+        <div class="bar-list" style="padding-top:16px;">
+          <div class="bar-item">
+            <div class="bar-lbl bar-lbl-w2">Residential</div>
+            <div class="bar-track"><div class="bar-fill" style="background:var(--white);" data-p="100"></div></div>
+            <div class="bar-num bar-num-w">$109.61</div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-lbl bar-lbl-w2">Visitor</div>
+            <div class="bar-track"><div class="bar-fill" style="background:var(--grey1);" data-p="99.9"></div></div>
+            <div class="bar-num bar-num-w">$109.49</div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-lbl bar-lbl-w2">Commercial</div>
+            <div class="bar-track"><div class="bar-fill" style="background:var(--grey2);" data-p="97.6"></div></div>
+            <div class="bar-num bar-num-w">$106.96</div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="info-row"><span class="info-key">Total Paid</span><span class="info-val" style="color:var(--green)">$33,672</span></div>
+        <div class="info-row"><span class="info-key">Total Pending</span><span class="info-val" style="color:var(--amber)">$34,647</span></div>
+        <div class="info-row"><span class="info-key">Total Waived</span><span class="info-val" style="color:var(--red)">$40,386</span></div>
+        <div class="info-row"><span class="info-key">Total Issued</span><span class="info-val">$108,705</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">Fine Amount Distribution Histogram</div><div class="card-sub">$25 min · $108.70 avg · $200 max · Std dev $51.37</div></div>
+      <canvas id="ch-fine-hist" height="180"></canvas>
+    </div>
+  </div>
+
+  <!-- ══ OFFICERS ══ -->
+  <div id="s-officers" class="section">
+
+    <div class="alert-banner">
+      <span class="alert-icon">⚠</span>
+      <span>Officers currently rely on printed permit lists that are <strong>20.7 days old</strong> on average. Even the best officers are unknowingly issuing wrong tickets because they have no real-time data access.</span>
+    </div>
+
+    <div class="row col2">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Top 5 Officers by Citation Volume</div><div class="card-sub">From dataset · IDs O504–O550</div></div>
+        <div class="bar-list">
+          <div class="bar-item"><div class="bar-lbl bar-lbl-w2">O519</div><div class="bar-track"><div class="bar-fill" style="background:var(--white);" data-p="100"></div></div><div class="bar-num">34</div></div>
+          <div class="bar-item"><div class="bar-lbl bar-lbl-w2">O550</div><div class="bar-track"><div class="bar-fill" style="background:var(--grey1);" data-p="88"></div></div><div class="bar-num">30</div></div>
+          <div class="bar-item"><div class="bar-lbl bar-lbl-w2">O504</div><div class="bar-track"><div class="bar-fill" style="background:var(--grey1);" data-p="85"></div></div><div class="bar-num">29</div></div>
+          <div class="bar-item"><div class="bar-lbl bar-lbl-w2">O541</div><div class="bar-track"><div class="bar-fill" style="background:var(--grey2);" data-p="79"></div></div><div class="bar-num">27</div></div>
+          <div class="bar-item"><div class="bar-lbl bar-lbl-w2">O516</div><div class="bar-track"><div class="bar-fill" style="background:var(--grey2);" data-p="79"></div></div><div class="bar-num">27</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Current Process — The Problem</div></div>
+        <div class="tl">
+          <div class="tl-item">
+            <div class="tl-dot" style="border-color:var(--red);color:var(--red);">1</div>
+            <div><div class="tl-title">Permit issued via paper form at office</div><div class="tl-time">Day 0 — manual data entry into spreadsheet</div></div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot" style="border-color:var(--red);color:var(--red);">2</div>
+            <div><div class="tl-title">Nightly batch upload to legacy server</div><div class="tl-time">Data transferred once per night — overnight delay guaranteed</div></div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot" style="border-color:var(--amber);color:var(--amber);">3</div>
+            <div><div class="tl-title">Printed list generated for officers</div><div class="tl-time">Officers receive outdated paper lists — avg 20.7 days old</div></div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot" style="border-color:var(--red);color:var(--red);">4</div>
+            <div><div class="tl-title">Wrong citation issued to valid permit holder</div><div class="tl-time">300 incorrect citations · 305 complaints · $40K waived</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">Proposed Solution — AWS Mobile Enforcement App Flow</div></div>
+      <div class="tl">
+        <div class="tl-item">
+          <div class="tl-dot" style="border-color:var(--green);color:var(--green);">1</div>
+          <div><div class="tl-title">Officer scans license plate via mobile app in field</div><div class="tl-time">App sends query to AWS API Gateway instantly</div></div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot" style="border-color:var(--green);color:var(--green);">2</div>
+          <div><div class="tl-title">AWS Lambda triggers real-time permit lookup</div><div class="tl-time">Queries AWS RDS centralized database — response in under 1 second</div></div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot" style="border-color:var(--green);color:var(--green);">3</div>
+          <div><div class="tl-title">Officer sees live permit status on screen</div><div class="tl-time">Zero lag · Zero printed lists · Zero incorrect citations</div></div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot" style="border-color:var(--green);color:var(--green);">4</div>
+          <div><div class="tl-title">Citation logged automatically to AWS RDS</div><div class="tl-time">Finance and Permit systems notified in real time — no manual entry</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SYSTEM HEALTH ══ -->
+  <div id="s-system" class="section">
+
+    <div class="kpi-grid g3">
+      <div class="kpi-card accent-red"><div class="kpi-label">Current Avg Delay</div><div class="kpi-val">20.7d</div><div class="kpi-note">Legacy batch system</div><div class="kpi-tag tag-red">Critical bottleneck</div></div>
+      <div class="kpi-card accent-green"><div class="kpi-label">Target Delay (AWS)</div><div class="kpi-val">&lt;1m</div><div class="kpi-note">Real-time Lambda sync</div><div class="kpi-tag tag-green">Proposed state</div></div>
+      <div class="kpi-card accent-white"><div class="kpi-label">Delay Reduction</div><div class="kpi-val">99%</div><div class="kpi-note">29,800x faster</div><div class="kpi-tag tag-white">Full modernization</div></div>
+    </div>
+
+    <div class="row col2">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Avg Delay by System Source</div><div class="card-sub">All 3 siloed systems show 20+ day lag</div></div>
+        <div class="bar-list" style="padding-top:12px;">
+          <div class="bar-item">
+            <div class="bar-lbl bar-lbl-w2">Finance System</div>
+            <div class="bar-track"><div class="bar-fill" style="background:var(--red);" data-p="100"></div></div>
+            <div class="bar-num bar-num-w">21.1 days</div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-lbl bar-lbl-w2">Permit System</div>
+            <div class="bar-track"><div class="bar-fill" style="background:var(--red);" data-p="100"></div></div>
+            <div class="bar-num bar-num-w">21.1 days</div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-lbl bar-lbl-w2">Enforcement Sys</div>
+            <div class="bar-track"><div class="bar-fill" style="background:var(--amber);" data-p="94"></div></div>
+            <div class="bar-num bar-num-w">19.9 days</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Records by System Source</div><div class="card-sub">3 disconnected systems — no shared truth</div></div>
+        <canvas id="ch-sys-source" height="200"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">AS-IS vs TO-BE Architecture Comparison</div></div>
+      <div class="cmp-row head">
+        <div>Component</div><div>AS-IS — Legacy</div><div>TO-BE — AWS</div><div>Outcome</div>
+      </div>
+      <div class="cmp-row"><div class="cmp-key">Data Sync</div><div class="cmp-bad">Nightly batch · 20.7d lag</div><div class="cmp-good">AWS Lambda · under 1 min</div><div><span class="pill p-active">99% faster</span></div></div>
+      <div class="cmp-row"><div class="cmp-key">Database</div><div class="cmp-bad">On-premise server</div><div class="cmp-good">AWS RDS · centralized</div><div><span class="pill p-active">Single truth</span></div></div>
+      <div class="cmp-row"><div class="cmp-key">Officer Tool</div><div class="cmp-bad">Printed paper lists</div><div class="cmp-good">Mobile app · live data</div><div><span class="pill p-active">0 wrong tickets</span></div></div>
+      <div class="cmp-row"><div class="cmp-key">Reporting</div><div class="cmp-bad">Manual spreadsheets</div><div class="cmp-good">AWS QuickSight · live</div><div><span class="pill p-active">Real-time KPIs</span></div></div>
+      <div class="cmp-row"><div class="cmp-key">Manual Entry</div><div class="cmp-bad">51.7% — 517 records</div><div class="cmp-good">0% — fully automated</div><div><span class="pill p-active">Zero human error</span></div></div>
+      <div class="cmp-row"><div class="cmp-key">Resident Portal</div><div class="cmp-bad">Paper forms only</div><div class="cmp-good">Online self-service</div><div><span class="pill p-active">24/7 access</span></div></div>
+      <div class="cmp-row"><div class="cmp-key">Incorrect Citations</div><div class="cmp-bad">300 per 1,000 (30%)</div><div class="cmp-good">Near zero expected</div><div><span class="pill p-active">$40K saved</span></div></div>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<script>
+// ── ZONE DATA ──
+var zoneData = {
+  Z1:{records:195,wrong:64,complaints:63,manual:101,paid:59,pending:57,waived:79},
+  Z2:{records:191,wrong:46,complaints:61,manual:97,paid:65,pending:54,waived:72},
+  Z3:{records:200,wrong:61,complaints:46,manual:95,paid:62,pending:70,waived:68},
+  Z4:{records:194,wrong:58,complaints:65,manual:109,paid:72,pending:54,waived:68},
+  Z5:{records:220,wrong:71,complaints:70,manual:115,paid:61,pending:77,waived:82}
+};
+
+// ── NAVIGATION ──
+function go(id, btn) {
+  document.querySelectorAll('.section').forEach(function(s){s.classList.remove('on');});
+  document.querySelectorAll('.nav-btn').forEach(function(b){b.classList.remove('on');});
+  document.getElementById(id).classList.add('on');
+  btn.classList.add('on');
+  var titles = {
+    's-overview':'City Operations Overview',
+    's-citations':'Citation Analysis',
+    's-permits':'Permit Management',
+    's-zones':'Zone Analysis',
+    's-finance':'Finance Overview',
+    's-officers':'Officer Operations',
+    's-system':'System Health'
+  };
+  document.getElementById('topbar-title').textContent = titles[id] || 'Dashboard';
+  setTimeout(animateBars, 80);
+  setTimeout(animateProgs, 80);
+}
+
+function setTime(btn, label) {
+  document.querySelectorAll('.time-btn').forEach(function(b){b.classList.remove('on');});
+  btn.classList.add('on');
+}
+
+// ── ANIMATE BARS ──
+function animateBars() {
+  document.querySelectorAll('.bar-fill[data-p]').forEach(function(el){
+    el.style.width = el.getAttribute('data-p') + '%';
+  });
+}
+
+function animateProgs() {
+  document.querySelectorAll('.prog-fill[data-p]').forEach(function(el){
+    el.style.width = el.getAttribute('data-p') + '%';
+  });
+}
+
+// ── ZONE DETAIL ──
+function selectZone(z, cell) {
+  document.querySelectorAll('.heat-cell').forEach(function(c){c.classList.remove('selected');});
+  cell.classList.add('selected');
+  var d = zoneData[z];
+  document.getElementById('zone-title').textContent = 'Zone ' + z + ' — Detailed Breakdown';
+  var items = [
+    {val:d.records,lbl:'Total Records',col:'var(--white)'},
+    {val:d.wrong,lbl:'Incorrect Citations',col:'var(--red)'},
+    {val:d.complaints,lbl:'Complaints Filed',col:'#C084FC'},
+    {val:d.manual,lbl:'Manual Entries',col:'var(--amber)'},
+    {val:d.paid,lbl:'Fines Paid',col:'var(--green)'},
+    {val:d.waived,lbl:'Fines Waived',col:'var(--grey2)'}
+  ];
+  var html = '';
+  items.forEach(function(it){
+    html += '<div class="zone-stat"><div class="zone-stat-val" style="color:'+it.col+'">'+it.val+'</div><div class="zone-stat-lbl">'+it.lbl+'</div></div>';
+  });
+  document.getElementById('zone-stats').innerHTML = html;
+  document.getElementById('zone-detail').style.display = 'block';
+}
+
+// ── CHART DEFAULTS ──
+Chart.defaults.color = '#707070';
+Chart.defaults.borderColor = '#2E2E2E';
+Chart.defaults.font.family = 'DM Sans';
+
+var WHITE = 'rgba(255,255,255,0.90)';
+var GREY1 = 'rgba(176,176,176,0.85)';
+var GREY2 = 'rgba(112,112,112,0.85)';
+var RED   = 'rgba(255,68,68,0.85)';
+var AMBER = 'rgba(255,165,0,0.85)';
+var GREEN = 'rgba(68,255,136,0.75)';
+
+function gridOpts() {
+  return {color:'rgba(255,255,255,0.05)'};
+}
+
+function makeChart(id, type, data, extraOpts) {
+  var el = document.getElementById(id);
+  if (!el) return null;
+  var opts = {
+    responsive:true,
+    plugins:{
+      legend:{display:false},
+      tooltip:{
+        backgroundColor:'#1C1C1C',
+        borderColor:'#3A3A3A',
+        borderWidth:1,
+        titleColor:'#F0F0F0',
+        bodyColor:'#B0B0B0'
+      }
+    }
+  };
+  if (extraOpts) {
+    if (extraOpts.plugins) {
+      opts.plugins.legend = extraOpts.plugins.legend || opts.plugins.legend;
+    }
+    if (extraOpts.scales) opts.scales = extraOpts.scales;
+    if (extraOpts.cutout) opts.cutout = extraOpts.cutout;
+    if (extraOpts.indexAxis) opts.indexAxis = extraOpts.indexAxis;
+  }
+  return new Chart(el, {type:type, data:data, options:opts});
+}
+
+// ── BUILD ALL CHARTS ──
+window.addEventListener('DOMContentLoaded', function() {
+  animateBars();
+  animateProgs();
+
+  var scales = {
+    x:{grid:gridOpts(),ticks:{color:'#707070'}},
+    y:{grid:gridOpts(),ticks:{color:'#707070'},beginAtZero:true}
+  };
+
+  // Monthly trend
+  makeChart('ch-monthly','line',{
+    labels:['Jul 25','Aug 25','Sep 25','Oct 25','Nov 25','Dec 25','Jan 26','Feb 26','Mar 26','Apr 26','May 26','Jun 26'],
+    datasets:[{
+      label:'Citations',
+      data:[21,27,27,30,17,24,26,12,23,11,11,5],
+      borderColor:WHITE,
+      backgroundColor:'rgba(255,255,255,0.05)',
+      fill:true,tension:0.4,
+      pointBackgroundColor:WHITE,
+      pointRadius:4,borderWidth:2
+    }]
+  },{scales:{x:{grid:{display:false},ticks:{color:'#707070'}},y:{grid:gridOpts(),beginAtZero:true,ticks:{color:'#707070'}}}});
+
+  // Manual donut
+  makeChart('ch-manual-donut','doughnut',{
+    labels:['Manual','Automated'],
+    datasets:[{data:[517,483],backgroundColor:[RED,GREEN],borderWidth:0,hoverOffset:4}]
+  },{cutout:'65%'});
+
+  // Permit status
+  makeChart('ch-permit-status','bar',{
+    labels:['Active','Expired','Suspended'],
+    datasets:[{data:[351,321,328],backgroundColor:[GREEN,RED,AMBER],borderRadius:6,borderSkipped:false}]
+  },{scales:scales});
+
+  // Citation status
+  makeChart('ch-citation-status','bar',{
+    labels:['Paid','Issued','Appealed'],
+    datasets:[{data:[350,345,305],backgroundColor:[GREEN,GREY1,'rgba(192,132,252,0.8)'],borderRadius:6,borderSkipped:false}]
+  },{scales:scales});
+
+  // Permit type
+  makeChart('ch-permit-type','doughnut',{
+    labels:['Residential (339)','Visitor (334)','Commercial (327)'],
+    datasets:[{data:[339,334,327],backgroundColor:[WHITE,GREY1,GREY2],borderWidth:0}]
+  },{cutout:'60%',plugins:{legend:{display:true,position:'bottom',labels:{color:'#B0B0B0',boxWidth:12,padding:10,font:{size:11}}}}});
+
+  // Payment status
+  makeChart('ch-payment-status','doughnut',{
+    labels:['Waived (369)','Paid (319)','Pending (312)'],
+    datasets:[{data:[369,319,312],backgroundColor:[GREY2,GREEN,AMBER],borderWidth:0}]
+  },{cutout:'60%',plugins:{legend:{display:true,position:'bottom',labels:{color:'#B0B0B0',boxWidth:12,padding:10,font:{size:11}}}}});
+
+  // Incorrect by type
+  makeChart('ch-incorrect-type','bar',{
+    labels:['Visitor (31.7%)','Residential (29.8%)','Commercial (28.4%)'],
+    datasets:[{data:[106,101,93],backgroundColor:[RED,AMBER,GREY1],borderRadius:6,borderSkipped:false}]
+  },{scales:scales});
+
+  // Fine distribution
+  makeChart('ch-fine-dist','bar',{
+    labels:['$25-50','$51-75','$76-100','$101-125','$126-150','$151-175','$176-200'],
+    datasets:[{data:[165,160,145,135,127,137,131],backgroundColor:WHITE,borderRadius:4,borderSkipped:false}]
+  },{scales:scales});
+
+  // Type status stacked
+  makeChart('ch-type-status','bar',{
+    labels:['Residential','Visitor','Commercial'],
+    datasets:[
+      {label:'Active',data:[117,113,121],backgroundColor:GREEN,borderRadius:3},
+      {label:'Expired',data:[114,111,96],backgroundColor:RED,borderRadius:3},
+      {label:'Suspended',data:[108,110,110],backgroundColor:AMBER,borderRadius:3}
+    ]
+  },{
+    plugins:{legend:{display:true,position:'top',labels:{color:'#B0B0B0',boxWidth:12,padding:10,font:{size:11}}}},
+    scales:{
+      x:{stacked:true,grid:{display:false},ticks:{color:'#707070'}},
+      y:{stacked:true,beginAtZero:true,grid:gridOpts(),ticks:{color:'#707070'}}
+    }
+  });
+
+  // Zone payment grouped
+  makeChart('ch-zone-payment','bar',{
+    labels:['Z1','Z2','Z3','Z4','Z5'],
+    datasets:[
+      {label:'Paid',data:[59,65,62,72,61],backgroundColor:GREEN,borderRadius:3},
+      {label:'Pending',data:[57,54,70,54,77],backgroundColor:AMBER,borderRadius:3},
+      {label:'Waived',data:[79,72,68,68,82],backgroundColor:GREY2,borderRadius:3}
+    ]
+  },{
+    plugins:{legend:{display:true,position:'top',labels:{color:'#B0B0B0',boxWidth:12,padding:10,font:{size:11}}}},
+    scales:{
+      x:{grid:{display:false},ticks:{color:'#707070'}},
+      y:{beginAtZero:true,grid:gridOpts(),ticks:{color:'#707070'}}
+    }
+  });
+
+  // Revenue
+  makeChart('ch-revenue','bar',{
+    labels:['Collected','Pending','Waived / Lost'],
+    datasets:[{data:[33672,34647,40386],backgroundColor:[GREEN,AMBER,RED],borderRadius:6,borderSkipped:false}]
+  },{
+    scales:{
+      x:{grid:{display:false},ticks:{color:'#707070'}},
+      y:{beginAtZero:true,grid:gridOpts(),ticks:{color:'#707070',callback:function(v){return '$'+v.toLocaleString();}}}
+    }
+  });
+
+  // Fine histogram
+  makeChart('ch-fine-hist','bar',{
+    labels:['$25-50','$51-75','$76-100','$101-125','$126-150','$151-175','$176-200'],
+    datasets:[{data:[165,160,145,135,127,137,131],backgroundColor:[WHITE,WHITE,GREY1,GREY1,AMBER,RED,RED],borderRadius:4,borderSkipped:false}]
+  },{scales:scales});
+
+  // System source
+  makeChart('ch-sys-source','doughnut',{
+    labels:['Enforcement (345)','Permit (331)','Finance (324)'],
+    datasets:[{data:[345,331,324],backgroundColor:[WHITE,GREY1,GREY2],borderWidth:0}]
+  },{cutout:'60%',plugins:{legend:{display:true,position:'bottom',labels:{color:'#B0B0B0',boxWidth:12,padding:10,font:{size:11}}}}});
+
+});
+</script>
+</body>
+</html>
